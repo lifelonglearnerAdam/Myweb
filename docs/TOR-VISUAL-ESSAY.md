@@ -67,7 +67,6 @@ No onion connection, provider API call or browser-control service is performed b
 
 ```bash
 npm run build
-npm run resumes  # shared source files are included in the existing PDF freshness manifest
 npm run check
 
 python3 scripts/stage_site.py .public-site

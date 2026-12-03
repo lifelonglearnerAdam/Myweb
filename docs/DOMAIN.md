@@ -30,7 +30,7 @@ python3 scripts/stage_site.py .public-site
 wrangler deploy --config server/static-site/wrangler.jsonc
 ```
 
-构建脚本默认将 canonical、Open Graph、站点地图、简历站点地址和 404 base 调整到 `https://zengzimo.cn/`，不修改其他项目的外链，也不覆盖 GitHub 镜像的源文件。
+构建脚本默认将 canonical、Open Graph、站点地图和 404 base 调整到 `https://zengzimo.cn/`，不修改其他项目的外链，也不覆盖 GitHub 镜像的源文件。
 
 如需要独立构建其他主机，可显式指定：
 

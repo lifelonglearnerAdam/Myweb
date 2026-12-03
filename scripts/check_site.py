@@ -86,7 +86,11 @@ for ref in re.findall(r"url\([\"']?([^\)\"']+)[\"']?\)", css.read_text(encoding=
 
 # Only inspect published text, not local notes, test artifacts, or private files outside the site.
 public_text = [*pages, *ROOT.glob("assets/js/*.js")]
+for name in ('resume.html', 'assets/resume', 'assets/records', 'assets/js/academic-record.js', 'docs/preview-resume.webp'):
+    if (ROOT / name).exists():
+        ERRORS.append(f'Private application materials must be outside the website: {name}')
 private_patterns = [
+    (re.compile(r'assets/(?:records/|resume/|js/academic-record)|\b(?:resumeEntry|resumeCourses|submissionStatus|selectedCoursework)\b|resume\.html|加权排名成绩'), 'private application material'),
     (re.compile(r"女朋友|女友|恋爱|love[123]\.jpg|ThinkDifferent______"), "obsolete personal relationship content"),
     (re.compile(r"U2025\d{5,}"), "student identifier"),
     (re.compile(r"(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}"), "GitHub credential"),

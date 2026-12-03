@@ -16,3 +16,12 @@ __pycache__/
 .wrangler/
 .public-site/
 !.env.example
+
+# Personal application materials belong outside this repository.
+/resume.html
+/assets/resume/
+/assets/records/
+/assets/js/academic-record.js
+/docs/preview-resume.*
+**/Zimo-Zeng-Resume-*
+**/Zimo-Zeng-Academic-Record-*

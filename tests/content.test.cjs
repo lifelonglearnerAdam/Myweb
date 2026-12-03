@@ -58,19 +58,10 @@ test("every static translation and profile binding exists", () => {
   }
 });
 
-test("résumé coursework contains only reviewed numeric results at least 85, with no transcript data", () => {
-  assert.ok(data.profile.resumeCourses.length > 0);
-  for (const course of data.profile.resumeCourses) {
-    assert.deepEqual(Object.keys(course).sort(), ["name", "score"]);
-    bilingual(course.name, "résumé course");
-    assert.ok(Number.isFinite(course.score) && course.score >= 85 && course.score <= 100);
-    assert.doesNotMatch(JSON.stringify(course), /学号|U\d{8,}|cjd\.hust\.edu\.cn|学生编号/);
-  }
-  const html = fs.readFileSync(path.join(root, "resume.html"), "utf8");
-  for (const lang of ["zh", "en"]) {
-    assert.ok(html.includes(`assets/resume/Zimo-Zeng-Resume-${lang}.pdf`));
-    assert.ok(html.includes(`download="Zimo-Zeng-Resume-${lang}.pdf"`));
-  }
+test("private application data is not embedded in the portfolio", () => {
+  assert.ok(!('resumeCourses' in data.profile));
+  for (const p of [...data.projects, ...data.researchInterests]) assert.ok(!('resume' in p) && !('resumeEntry' in p));
+  for (const lang of ['en', 'zh']) assert.ok(!('submissionStatus' in data.ui[lang]));
 });
 
 test("thanks preserve the owner's named mentors and individual community credits", () => {
@@ -121,7 +112,7 @@ test("project IDs are unique, safe, and complete in both languages", () => {
   for (const project of data.projects) {
     assert.match(project.id, /^[a-z][a-z0-9-]*$/);
     assert.ok(["ai", "engineering", "research"].includes(project.category));
-    for (const field of ["name", "label", "summary", "scope", "status", "overview", "boundary", "resume"]) bilingual(project[field], `${project.id}.${field}`);
+    for (const field of ["name", "label", "summary", "scope", "status", "overview", "boundary"]) bilingual(project[field], `${project.id}.${field}`);
     assert.ok(project.stack.length >= 2, project.id);
     for (const lang of ["zh", "en"]) {
       assert.ok(project.highlights[lang].length >= 2, `${project.id} highlights.${lang}`);
@@ -315,15 +306,15 @@ test("custom-domain deployment rewrites only this site's links and excludes priv
     assert.ok(content.includes("https://lifelonglearneradam.github.io/docsift/"), "Other project links are not rewritten");
     const sitemap = fs.readFileSync(path.join(output, "sitemap.xml"), "utf8");
     const locations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
-    const expected = ["", "archive", "winter", "resume", "credits", ...data.projects.map(p => `project?id=${p.id}`), ...data.notes.map(n => `note?id=${n.id}`)];
+    const expected = ["", "archive", "winter", "credits", ...data.projects.map(p => `project?id=${p.id}`), ...data.notes.map(n => `note?id=${n.id}`)];
     assert.deepEqual(locations.sort(), expected.map(route => `https://zengzimo.cn/${route}`).sort());
     const robots = fs.readFileSync(path.join(output, "robots.txt"), "utf8");
     assert.ok(robots.includes("Disallow: /api/") && robots.includes("Sitemap: https://zengzimo.cn/sitemap.xml"));
     assert.match(fs.readFileSync(path.join(output, "indexnow-key.txt"), "utf8").trim(), /^[a-f0-9]{32}$/);
     assert.ok(fs.readFileSync(path.join(output, "note.html"), "utf8").includes('name="detail-canonical-base" content="https://zengzimo.cn/note"'));
     assert.ok(fs.readFileSync(path.join(output, "404.html"), "utf8").includes('<base href="/">'));
-    assert.ok(fs.readFileSync(path.join(output, "assets/js/app.js"), "utf8").includes("https://zengzimo.cn/"));
-    for (const privatePath of [".git", "image", "server", ".env", ".dev.vars", "tests"]) assert.ok(!fs.existsSync(path.join(output, privatePath)), privatePath);
+    assert.ok(!fs.readFileSync(path.join(output, "assets/js/app.js"), "utf8").includes("resume.html"));
+    for (const privatePath of [".git", "image", "server", ".env", ".dev.vars", "tests", "resume.html", "assets/resume", "assets/records", "assets/js/academic-record.js"]) assert.ok(!fs.existsSync(path.join(output, privatePath)), privatePath);
     assert.ok(fs.readFileSync(path.join(root, "index.html"), "utf8").includes('href="https://lifelonglearneradam.github.io/Myweb/"'), "Building does not overwrite the GitHub mirror source");
   } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
 });

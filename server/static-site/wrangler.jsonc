@@ -4,6 +4,7 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
+  "preview_urls": false,
   "routes": [
     { "pattern": "zengzimo.cn", "custom_domain": true, "zone_id": "3fc7393e88d0bdcbdd1346ef3b85aa0a" },
     { "pattern": "www.zengzimo.cn", "custom_domain": true, "zone_id": "3fc7393e88d0bdcbdd1346ef3b85aa0a" }
@@ -12,7 +13,7 @@
     "directory": "../../.public-site",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/assets/audio/*", "/assets/resume/*"]
+    "run_worker_first": ["/api/*", "/assets/audio/*", "/resume", "/resume/", "/resume.html", "/assets/resume/*", "/assets/records/*", "/assets/js/academic-record.js"]
   },
   "services": [{ "binding": "SUSU_CHAT", "service": "zimo-susu-chat" }],
   "observability": { "enabled": false }

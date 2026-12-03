@@ -1,14 +1,14 @@
 /* Serve public assets normally; chat stays on the website's own origin.
  * A service binding reaches the private proxy inside Cloudflare, not via another public hostname.
  * No upstream credential exists in this Worker or in the browser. */
-// Audio seeking and PDF viewers need byte ranges, which the asset binding may ignore.
+// Audio seeking needs byte ranges, which the asset binding may ignore.
 async function staticAsset(request, assets) {
   const url = new URL(request.url);
-  if (!/^\/assets\/(?:audio|resume)\//.test(url.pathname) || !["GET", "HEAD"].includes(request.method)) return assets.fetch(request);
+  if (!url.pathname.startsWith("/assets/audio/") || !["GET", "HEAD"].includes(request.method)) return assets.fetch(request);
   const upstreamHeaders = new Headers(request.headers);
   upstreamHeaders.delete("Range"); upstreamHeaders.delete("If-Range"); upstreamHeaders.set("Accept-Encoding", "identity");
   const response = await assets.fetch(new Request(request, { headers: upstreamHeaders }));
-  if (response.status !== 200 || !/^(?:audio\/|application\/pdf)/i.test(response.headers.get("Content-Type") || "")) return response;
+  if (response.status !== 200 || !/^audio\//i.test(response.headers.get("Content-Type") || "")) return response;
   const headers = new Headers(response.headers); headers.set("Accept-Ranges", "bytes");
   const full = () => new Response(response.body, { status: 200, headers });
   const range = request.headers.get("Range");
@@ -33,6 +33,10 @@ async function staticAsset(request, assets) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Withdrawn application documents: never forward these paths to the asset binding.
+    if (/^\/(?:resume(?:\.html)?\/?$|assets\/(?:resume|records)(?:\/|$)|assets\/js\/academic-record\.js$)/i.test(url.pathname)) {
+      return new Response(null, { status: 410, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, noarchive" } });
+    }
     if (url.pathname !== "/api/chat") return staticAsset(request, env.ASSETS);
     if (!["POST", "OPTIONS"].includes(request.method)) {
       return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "POST, OPTIONS", "Cache-Control": "no-store" } });

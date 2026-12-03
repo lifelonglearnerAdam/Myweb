@@ -69,7 +69,7 @@
   }
   function renderSidebar() {
     const root = document.getElementById("profile-sidebar");
-    const entries = [["home", localHref("index.html"), "file"], ["writing", localHref("archive.html?kind=notes"), "file"], ["archive", localHref("archive.html"), "search"], ["winter", localHref("winter.html"), "graduation"], ["courses", data.profile.courseRepo, "file"], ["projects", sectionHref("projects"), "terminal"], ["resume", localHref("resume.html"), "file"], ["thanks", localHref("credits.html"), "heart"], ["about", sectionHref("about"), "message"]];
+    const entries = [["home", localHref("index.html"), "file"], ["writing", localHref("archive.html?kind=notes"), "file"], ["archive", localHref("archive.html"), "search"], ["winter", localHref("winter.html"), "graduation"], ["courses", data.profile.courseRepo, "file"], ["projects", sectionHref("projects"), "terminal"], ["thanks", localHref("credits.html"), "heart"], ["about", sectionHref("about"), "message"]];
     root.innerHTML = `<div class="rail-profile"><a class="rail-avatar" href="${localHref("index.html")}"><img src="assets/images/avatar.webp?v=2.2" width="92" height="92" alt="Zimo’s anime avatar"></a><h2 class="profile-name">${escapeHTML(localize(data.profile.name))}</h2><p class="rail-alias">Zimo / Adam</p><p class="rail-school">${t("profileSchool")}<br>${t("profileMajor")}</p><p class="rail-motto" lang="en">stay young, stay simple,<br>stay hungry, stay foolish</p></div><nav class="sidebar-nav" id="header-navigation" aria-label="${t("sidebarTitle")}">${entries.map(([id, href, glyph]) => `<a href="${href}" data-nav-section="${id}"${href.startsWith("https://") ? ' target="_blank" rel="noopener noreferrer"' : ""}><span class="rail-nav-icon" aria-hidden="true">${icon(glyph)}</span><span>${t(id)}</span></a>`).join("")}</nav><div class="rail-social"><a href="${data.profile.github}" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">${icon("github")}</a><a href="mailto:${data.profile.email}" aria-label="Email · ${data.profile.email}" title="${data.profile.email}">${icon("mail")}</a><button type="button" data-copy-email aria-label="${t("copyPrimaryEmail")}" title="${t("copyPrimaryEmail")}">${icon("copy")}</button></div><div class="rail-tools"><div class="language-switch" role="group" aria-label="${t("language")}"><button type="button" data-language="zh" lang="zh-CN" aria-label="切换到中文" aria-pressed="${language === "zh"}">中</button><button type="button" data-language="en" lang="en" aria-label="Switch to English" aria-pressed="${language === "en"}">EN</button></div><button class="icon-button theme-toggle" type="button" id="theme-toggle"></button></div><p class="rail-count">${data.notes.length} ${t("writing")} <span>·</span> ${data.projects.length} ${t("projects")}</p>`;
     root.querySelectorAll("[data-language]").forEach(button => button.addEventListener("click", () => setLanguage(button.dataset.language)));
     root.querySelector("#theme-toggle").addEventListener("click", toggleTheme);
@@ -326,16 +326,6 @@
     });
     refresh(); return localize(guide.title);
   }
-  function renderResume() {
-    const root = document.getElementById("resume-content");
-    if (!root) return;
-    const selected = data.projects.filter(project => project.featured);
-    const research = data.projects.filter(project => project.id === "monkeyocr");
-    const courses = (data.profile.resumeCourses || []).filter(course => Number.isFinite(course.score) && course.score >= 85 && course.score <= 100);
-    const coursework = courses.length ? `<p class="resume-coursework"><strong>${t("selectedCoursework")}:</strong> ${courses.map(course => `${escapeHTML(localize(course.name))} ${course.score}/100`).join(language === "zh" ? "；" : "; ")}</p>` : "";
-    root.innerHTML = `<header class="resume-heading"><h1>${t("resumeTitle")}</h1><p class="resume-role">${t("resumeRole")}</p><div class="resume-contact"><a href="mailto:${data.profile.email}">${data.profile.email}</a><a href="${data.profile.github}" target="_blank" rel="noopener noreferrer">github.com/lifelonglearnerAdam</a><a href="https://zengzimo.cn/">zengzimo.cn</a></div></header><section class="resume-section"><h2>${t("resumeSummaryTitle")}</h2><p>${t("resumeSummary")}</p></section><section class="resume-section"><h2>${t("educationTitle")}</h2><div class="resume-row"><h3>${t("educationSchool")}</h3><span>${t("educationTime")}</span></div><p>${t("educationMajor")}</p>${coursework}</section><section class="resume-section"><h2>${t("resumeResearch")}</h2>${research.map(project => `<div class="resume-project"><h3>${escapeHTML(localize(project.name))}</h3><p>${escapeHTML(localize(project.resume))}</p></div>`).join("")}</section><section class="resume-section"><h2>${t("resumeProjects")}</h2>${selected.map(project => `<div class="resume-project"><div class="resume-row"><h3>${escapeHTML(localize(project.name))}</h3><span>${escapeHTML(localize(project.status))}</span></div><p class="resume-stack">${project.stack.join(" · ")}</p><p>${escapeHTML(localize(project.resume))}</p><a class="resume-project-link" href="${project.links.find(link => link.kind === "source").url}">${project.links.find(link => link.kind === "source").url.replace("https://", "")}</a></div>`).join("")}</section><section class="resume-section"><h2>${t("resumeSkills")}</h2><div class="resume-skills"><div><h3>${t("skillLanguages")}</h3><p>C / C++ · Python · JavaScript / TypeScript</p></div><div><h3>${t("skillProduct")}</h3><p>Flutter · SQLite · NestJS · PostgreSQL</p></div><div><h3>${t("skillAI")}</h3><p>Document Parsing · Error Analysis · Model APIs</p></div><div><h3>${t("skillWorkflow")}</h3><p>Git · Linux · Testing · CI</p></div></div><p style="margin-top:8px">${language === "zh" ? "课程项目：C99 SAT 求解器（DPLL / CDCL）与数独约束编码。" : "Course project: a C99 SAT solver (DPLL/CDCL) with Sudoku constraint encoding."}</p></section><p class="resume-footnote">${t("resumeFootnote")}</p>`;
-    return t("viewResume");
-  }
   function renderCredits() {
     const root = document.getElementById("detail-content");
     if (!root) return;
@@ -350,7 +340,7 @@
     document.title = page === "home" ? t("pageTitle") : `${title || t("pageTitle")} — ${localize(data.profile.name)}`;
     const id = new URLSearchParams(location.search).get("id");
     const item = page === "project" ? data.projects.find(project => project.id === id) : page === "note" ? data.notes.find(note => note.id === id) : null;
-    const summary = item ? localize(item.summary) : page === "resume" ? t("resumeSummary") : t("pageDescription");
+    const summary = item ? localize(item.summary) : t("pageDescription");
     const description = document.querySelector('meta[name="description"]');
     if (description) description.content = summary;
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", document.title);
@@ -389,7 +379,6 @@
     if (page === "home") { renderProjects(); renderNotes(); renderCoursework(); renderResearch(); renderPoetry(); }
     else if (page === "project") title = renderProject();
     else if (page === "note") title = renderNote();
-    else if (page === "resume") title = renderResume();
     else if (page === "credits") title = renderCredits();
     else if (page === "archive") title = renderArchive();
     else if (page === "winter") title = renderWinter();
@@ -397,7 +386,7 @@
     renderFooter();
     updateMetadata(title);
     observeSections();
-    if (page !== "home") setActiveSection({ project: "projects", note: "writing", archive: "archive", resume: "resume", winter: "winter", credits: "thanks" }[page]);
+    if (page !== "home") setActiveSection({ project: "projects", note: "writing", archive: "archive", winter: "winter", credits: "thanks" }[page]);
     document.dispatchEvent(new CustomEvent("zimo:languagechange", { detail: { language } }));
     // Resolve deep links once, after local content has supplied the target elements.
     const initialRender = !document.body.dataset.rendered;
@@ -465,7 +454,7 @@
   function mountDocument(source) {
     const type = source.body?.dataset.page;
     const nodes = pageNodes(source);
-    if (!["home", "project", "note", "archive", "resume", "credits", "winter"].includes(type) || !nodes.length) throw new Error("Unsupported page");
+    if (!["home", "project", "note", "archive", "credits", "winter"].includes(type) || !nodes.length) throw new Error("Unsupported page");
     page = type;
     document.body.dataset.page = type;
     activeFilter = "all";
@@ -494,7 +483,6 @@
       url.searchParams.delete("v");
       copyText(url.href, t("linkCopied"));
     }
-    if (target.closest("[data-print-resume]")) window.print();
     if (menuOpen && !event.composedPath().includes(document.getElementById("site-header")) && !event.composedPath().includes(document.getElementById("profile-sidebar"))) setMenuOpen(false);
     const section = target.closest("[data-nav-section]");
     if (section) setActiveSection(section.dataset.navSection);

@@ -175,7 +175,7 @@ def build(source):
 
 
 def render_sitemap(posts):
-    urls = ["", "archive.html", "winter.html", "resume.html", "credits.html"]
+    urls = ["", "archive.html", "winter.html", "credits.html"]
     urls += ["project.html?id=" + slug for slug in ("docsift", "miniso", "quantpilot", "ledger", "sat", "decibel", "monkeyocr")]
     urls += ["note.html?id=" + post["id"] for post in posts]
     base = "https://lifelonglearneradam.github.io/Myweb/"

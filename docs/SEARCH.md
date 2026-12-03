@@ -1,6 +1,6 @@
 # 搜索发现与主动提交
 
-正式站的 [robots.txt](https://zengzimo.cn/robots.txt) 允许抓取公开页面和渲染所需的资源，排除 `/api/`，并指向 [sitemap.xml](https://zengzimo.cn/sitemap.xml)。地图列出主页、归档、冬日共学、简历、致谢和每个公开项目、已发布文章的独立地址；不含草稿、跳转页、语言切换参数或虚构的更新时间。
+正式站的 [robots.txt](https://zengzimo.cn/robots.txt) 允许抓取公开页面和渲染所需的资源，排除 `/api/`，并指向 [sitemap.xml](https://zengzimo.cn/sitemap.xml)。地图列出主页、归档、冬日共学、致谢和每个公开项目、已发布文章的独立地址；不含草稿、跳转页、语言切换参数或虚构的更新时间。
 
 先构建、检查，再按 [发布说明](DOMAIN.md) 部署。GitHub Pages 镜像保留 `/Myweb/*.html`；构建 Cloudflare 发布目录时会改成主域名直接返回 200 的地址。下面的命令读取**已上线**的主站地图。构建、测试和部署本身不向搜索引擎发请求。
 

@@ -112,19 +112,12 @@ async page => {
     }
     await goto("project.html?id=%3Cscript%3Ealert(1)%3C/script%3E&lang=en");
     assert((await page.locator("h1").textContent()).includes("isn’t here"), "unknown project IDs have a safe fallback");
-    for (const lang of ["zh", "en"]) {
-      await goto(`resume.html?lang=${lang}`);
-      assert(await page.locator(".resume-project").count() === 5, `resume includes research and four projects in ${lang}`);
-      await page.emulateMedia({ media: "print" });
-      assert(await page.locator(".site-header").isHidden(), `print stylesheet hides navigation in ${lang}`);
-      assert(await page.locator(".resume-sheet").isVisible(), `print stylesheet preserves resume in ${lang}`);
-      await page.emulateMedia({ media: "screen" });
-    }
+    assert(await page.locator('[data-nav-section="resume"], a[href*="assets/resume/"], a[href*="resume.html"]').count() === 0, "no application documents in public navigation");
     await goto("credits.html?lang=en");
     assert((await page.locator(".prose").textContent()).includes("CC BY-NC 4.0"), "artwork license is visible");
     for (const lang of ["zh", "en"]) {
       await page.setViewportSize({ width: 320, height: 800 });
-      for (const route of [`project.html?id=docsift&lang=${lang}`, `note.html?id=not-published&lang=${lang}`, `resume.html?lang=${lang}`, `credits.html?lang=${lang}`]) {
+      for (const route of [`project.html?id=docsift&lang=${lang}`, `note.html?id=not-published&lang=${lang}`, `credits.html?lang=${lang}`]) {
         await goto(route);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `detail-page mobile layout: ${route}`);
       }
