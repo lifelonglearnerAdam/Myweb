@@ -206,6 +206,110 @@
     ];
     root.innerHTML = courses.map((course, i) => `<div class="course-item"><span aria-hidden="true">0${i + 1}</span><div><h4>${course[0]}</h4><p>${course[1]}</p></div></div>`).join("");
   }
+  const readingKey = "reading.shelf.v1";
+  const textCache = new Map();
+  function savedSections() {
+    try {
+      const saved = JSON.parse(storage.get(readingKey) || "[]");
+      return Array.isArray(saved) ? saved.filter(row => row && typeof row.id === "string" && typeof row.section === "string") : [];
+    } catch (_) { return []; }
+  }
+  function changeShelf(rows) {
+    const text = JSON.stringify(rows);
+    storage.set(readingKey, text);
+    return storage.get(readingKey) === text;
+  }
+  function mountReadingDesk(root, note) {
+    const zh = language === "zh";
+    const article = root.querySelector(".markdown-body");
+    if (!article) return;
+    const buttons = [];
+    function bookmark(parent, section) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "save-section";
+      const matches = row => row.id === note.id && row.section === section;
+      function refresh() {
+        const saved = savedSections().some(matches);
+        button.setAttribute("aria-pressed", String(saved));
+        button.textContent = saved ? (zh ? "已收藏" : "Saved") : section ? (zh ? "收藏本节" : "Save section") : (zh ? "稍后读" : "Read later");
+      }
+      button.onclick = () => {
+        const rows = savedSections();
+        const next = rows.some(matches) ? rows.filter(row => !matches(row)) : [{ id: note.id, section }, ...rows];
+        if (!changeShelf(next)) button.textContent = zh ? "此浏览器无法保存" : "Storage unavailable";
+        else buttons.forEach(update => update());
+      };
+      buttons.push(refresh);
+      refresh();
+      parent.append(button);
+    }
+    const tools = document.createElement("div");
+    tools.className = "reading-actions";
+    root.querySelector(".document-header").after(tools);
+    bookmark(tools, "");
+    const shelf = document.createElement("a");
+    shelf.href = localHref("archive.html?kind=notes#reading-shelf");
+    shelf.textContent = zh ? "本机书签 ↗" : "Local bookmarks ↗";
+    tools.append(shelf);
+    if (note.layout !== "visual-story") {
+      article.querySelectorAll("h2[id],h3[id]").forEach(h => bookmark(h, h.id));
+    }
+  }
+  function renderShelf(root) {
+    const zh = language === "zh";
+    const shelf = document.createElement("section");
+    shelf.id = "reading-shelf";
+    shelf.className = "reading-shelf panel";
+    root.querySelector(".archive-search").before(shelf);
+    function paint() {
+      const entries = savedSections();
+      shelf.replaceChildren();
+      const heading = document.createElement("h2");
+      heading.textContent = zh ? "本机书签" : "Local bookmarks";
+      shelf.append(heading);
+      for (const row of entries) {
+        const note = data.notes.find(n => n.id === row.id);
+        if (!note) continue;
+        const section = (localize(note.toc) || []).find(item => item.id === row.section);
+        const line = document.createElement("div"), link = document.createElement("a");
+        link.href = localHref(`note.html?id=${note.id}${row.section ? '#' + encodeURIComponent(row.section) : ''}`);
+        link.textContent = localize(note.title) + (section ? ' · ' + section.title : '');
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = zh ? "移除" : "Remove";
+        remove.setAttribute("aria-label", remove.textContent + ' ' + link.textContent);
+        remove.onclick = () => {
+          if (changeShelf(savedSections().filter(item => item.id !== row.id || item.section !== row.section))) paint();
+        };
+        line.append(link, remove);
+        shelf.append(line);
+      }
+      if (shelf.children.length === 1) {
+        const tip = document.createElement('p');
+        tip.textContent = zh ? '在文章标题下选「稍后读」，或在小节旁选「收藏本节」。书签仅保存在此浏览器。' : 'Choose Read later or Save section in an article. Bookmarks stay in this browser.';
+        shelf.append(tip);
+      }
+    }
+    paint();
+  }
+  function notePassages(id) {
+    const key = `${id}:${language}`;
+    if (!textCache.has(key)) {
+      const note = data.notes.find(n => n.id === id);
+      const template = document.createElement('template');
+      template.innerHTML = localize(note.html);
+      let section = '';
+      const blocks = [];
+      for (const element of template.content.querySelectorAll('h2,h3,p,li,pre,figcaption')) {
+        if (element.matches('h2[id],h3[id]')) section = element.id;
+        const text = element.textContent.normalize('NFKC').replace(/\s+/g,' ').trim();
+        if (text) blocks.push({ section, text, search: text.toLocaleLowerCase() });
+      }
+      textCache.set(key, blocks);
+    }
+    return textCache.get(key);
+  }
   function archiveState() {
     const params = new URLSearchParams(location.search);
     return { query: (params.get("q") || "").slice(0, 120), kind: ["projects", "notes"].includes(params.get("kind")) ? params.get("kind") : "all" };
@@ -230,7 +334,15 @@
     ].filter(item => {
       if (state.kind !== "all" && item.type !== state.kind) return false;
       const text = [item.title.zh, item.title.en, item.summary.zh, item.summary.en, item.label.zh, item.label.en, ...item.stack].join(" ").normalize("NFKC").toLocaleLowerCase();
-      return tokens.every(token => text.includes(token));
+      const missing = tokens.filter(token => !text.includes(token));
+      if (!missing.length) return true;
+      if (item.type !== 'notes') return false;
+      const match = notePassages(item.id).find(block => missing.every(token => block.search.includes(token)));
+      if (!match) return false;
+      const start = Math.max(0, match.search.indexOf(missing[0]) - 42);
+      item.summary = (start ? '…' : '') + match.text.slice(start, start + 164) + (match.text.length > start + 164 ? '…' : '');
+      if (match.section) item.href += '#' + encodeURIComponent(match.section);
+      return true;
     });
     document.getElementById("archive-count").textContent = `${String(items.length).padStart(2, "0")} ${t("archiveCount")}`;
     document.querySelectorAll("[data-archive-kind]").forEach(button => {
@@ -251,6 +363,8 @@
     if (!root) return;
     const state = archiveState();
     root.innerHTML = `<a class="breadcrumb" href="${localHref("index.html")}">← ${t("backHome")}</a><header class="archive-heading"><p class="eyebrow">${t("archiveEyebrow")}</p><h1 id="archive-title">${t("archiveTitle")}</h1><p>${t("archiveDescription")}</p></header><div class="archive-search panel"><label class="sr-only" for="archive-query">${t("archiveSearch")}</label><span aria-hidden="true">${icon("search")}</span><input id="archive-query" type="search" maxlength="120" autocomplete="off" spellcheck="false" placeholder="${t("archivePlaceholder")}" value="${escapeHTML(state.query)}"></div><div class="project-toolbar"><div class="filters" role="group" aria-label="${t("archive")}">${[["all", "archiveAll"], ["projects", "archiveProjects"], ["notes", "archiveNotes"]].map(([kind, key]) => `<button class="filter" type="button" data-archive-kind="${kind}" aria-pressed="false">${t(key)}</button>`).join("")}</div><p class="project-count" id="archive-count" aria-live="polite" aria-atomic="true"></p></div><div class="archive-results" id="archive-results"></div>`;
+    renderShelf(root);
+    root.querySelector("#archive-query").placeholder = language === 'zh' ? '搜文章正文、项目或技术栈' : 'Search article text, projects or tools';
     root.querySelector("#archive-query").addEventListener("input", event => updateArchiveState({ q: event.target.value }));
     root.querySelectorAll("[data-archive-kind]").forEach(button => button.addEventListener("click", () => updateArchiveState({ kind: button.dataset.archiveKind })));
     renderArchiveResults();
@@ -298,6 +412,7 @@
         if (article.isConnected) storyCleanup = module.mount(article, { language, site: window.Zimo });
       }).catch(() => { /* The complete Markdown remains readable without the enhancement. */ });
     }
+    mountReadingDesk(root, note);
     return localize(note.title);
   }
   function renderWinter() {
